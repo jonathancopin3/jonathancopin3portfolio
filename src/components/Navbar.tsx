@@ -4,12 +4,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-const navLinks = [
+// `route: true` = a page of its own; otherwise a section of the home page
+const navLinks: { name: string; href: string; route?: boolean }[] = [
     { name: 'About Me', href: '#about' },
     { name: 'Work', href: '#projects' },
+    { name: 'Workflow', href: '/workflow', route: true },
     { name: 'Experience', href: '#experience' },
     { name: 'Contact', href: '#contact' },
 ];
+
+const MotionLink = motion.create(Link);
 
 export const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false);
@@ -85,7 +89,17 @@ export const Navbar = () => {
 
                     {/* Desktop Menu */}
                     <div className="hidden md:flex items-center gap-8">
-                        {navLinks.map((link) => (
+                        {navLinks.map((link) => link.route ? (
+                            <Link
+                                key={link.name}
+                                to={link.href}
+                                onClick={() => setIsMenuOpen(false)}
+                                aria-current={location.pathname === link.href ? 'page' : undefined}
+                                className={`text-xs font-medium hover:text-white transition-colors tracking-wide ${location.pathname === link.href ? 'text-white' : 'text-white/80'}`}
+                            >
+                                {link.name}
+                            </Link>
+                        ) : (
                             <a
                                 key={link.name}
                                 href={location.pathname === '/' ? link.href : `/${link.href}`}
@@ -120,7 +134,20 @@ export const Navbar = () => {
                             onClick={() => setIsMenuOpen(false)}
                         >
                             <div className="flex flex-col items-center gap-8">
-                                {navLinks.map((link, i) => (
+                                {navLinks.map((link, i) => link.route ? (
+                                    <MotionLink
+                                        key={link.name}
+                                        to={link.href}
+                                        initial={{ y: 20, opacity: 0 }}
+                                        animate={{ y: 0, opacity: 1 }}
+                                        transition={{ delay: i * 0.05 }}
+                                        onClick={(e: React.MouseEvent) => { e.stopPropagation(); setIsMenuOpen(false); }}
+                                        aria-current={location.pathname === link.href ? 'page' : undefined}
+                                        className="text-2xl font-display font-medium text-white hover:text-primary transition-colors"
+                                    >
+                                        {link.name}
+                                    </MotionLink>
+                                ) : (
                                     <motion.a
                                         key={link.name}
                                         href={location.pathname === '/' ? link.href : `/${link.href}`}

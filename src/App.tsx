@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 're
 import { LiquidGlassCursor } from './components/LiquidGlassCursor';
 import { Home } from './pages/Home';
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails').then(m => ({ default: m.ProjectDetails })));
+const Workflow = lazy(() => import('./pages/Workflow').then(m => ({ default: m.Workflow })));
 import { Preloader } from './components/Preloader';
 import { NotFound } from './pages/NotFound';
 import { ThemeProvider } from './context/ThemeContext';
@@ -75,6 +76,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/project/:id" element={<Suspense fallback={<div className="min-h-screen bg-black" />}><ProjectDetails /></Suspense>} />
+        <Route path="/workflow" element={<Suspense fallback={<div className="min-h-screen bg-black" />}><Workflow /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </main>

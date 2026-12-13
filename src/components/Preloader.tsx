@@ -5,6 +5,13 @@ import { SLIDES_DATA, heroUrl } from './ui/heroSlides';
 export const Preloader = () => {
     const [isLoaded, setIsLoaded] = useState(false);
 
+    // Lets pages start their intro animation once the loader has gone
+    useEffect(() => {
+        if (!isLoaded) return;
+        (window as Window & { __preloaderDone?: boolean }).__preloaderDone = true;
+        window.dispatchEvent(new Event('preloader:done'));
+    }, [isLoaded]);
+
     useEffect(() => {
         // Prevent scrolling while loading
         document.body.style.overflow = 'hidden';

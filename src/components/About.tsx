@@ -1,4 +1,6 @@
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { content } from '../constants';
 import { responsive } from '../lib/img';
 
@@ -50,6 +52,14 @@ export const About = () => {
                                 {content.about}
                             </p>
                         </div>
+
+                        <Link
+                            to="/workflow"
+                            className="group mt-8 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-white hover:bg-white/10 hover:border-white/20 transition-colors"
+                        >
+                            Discover my workflow
+                            <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </Link>
 
                         <div className="mt-10">
                             <h3 className="text-sm font-bold uppercase tracking-widest text-primary mb-6 flex items-center gap-2">

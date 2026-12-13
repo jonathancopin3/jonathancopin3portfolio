@@ -24,6 +24,9 @@ export function opt(src: string, minWidth = 1920): string {
     return url(e, w);
 }
 
+/** True when the image exists in public/ (it was found by scripts/optimize-images.mjs at build time). */
+export const hasImage = (src: string) => Boolean(manifest[src]);
+
 /** Largest available variant (for fullscreen / lightbox). */
 export const optFull = (src: string) => opt(src, Number.MAX_SAFE_INTEGER);
 
