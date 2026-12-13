@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const navLinks = [
     { name: 'About Me', href: '#about' },
@@ -15,6 +15,15 @@ export const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const location = useLocation();
+    const navigate = useNavigate();
+
+    // Mobile menu: Escape closes it
+    useEffect(() => {
+        if (!isMenuOpen) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsMenuOpen(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isMenuOpen]);
 
     useEffect(() => {
         const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -41,8 +50,13 @@ export const Navbar = () => {
         setIsMenuOpen(false);
     };
 
-    const handleNavClick = () => {
+    const handleNavClick = (e: React.MouseEvent, href: string) => {
         setIsMenuOpen(false);
+        // From a project page: go home inside the app (no full reload) and scroll to the section
+        if (location.pathname !== '/' && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            navigate('/', { state: { scrollTo: href.replace('#', '') } });
+        }
     };
 
     return (
@@ -59,7 +73,8 @@ export const Navbar = () => {
                     <Link
                         to="/"
                         onClick={handleLogoClick}
-                        className="flex items-center gap-2 relative z-50"
+                        aria-label="Home"
+                        className="flex items-center gap-2 relative z-50 py-2 -my-2"
                     >
                         <img
                             src="/Images_Projets/Logo/Logo.png"
@@ -74,7 +89,7 @@ export const Navbar = () => {
                             <a
                                 key={link.name}
                                 href={location.pathname === '/' ? link.href : `/${link.href}`}
-                                onClick={handleNavClick}
+                                onClick={(e) => handleNavClick(e, link.href)}
                                 className="text-xs font-medium text-white/80 hover:text-white transition-colors tracking-wide"
                             >
                                 {link.name}
@@ -101,7 +116,8 @@ export const Navbar = () => {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[60] bg-black/95 backdrop-blur-3xl flex items-center justify-center md:hidden"
+                            className="fixed inset-0 z-[45] bg-black/95 backdrop-blur-3xl flex items-center justify-center md:hidden"
+                            onClick={() => setIsMenuOpen(false)}
                         >
                             <div className="flex flex-col items-center gap-8">
                                 {navLinks.map((link, i) => (
@@ -111,7 +127,7 @@ export const Navbar = () => {
                                         initial={{ y: 20, opacity: 0 }}
                                         animate={{ y: 0, opacity: 1 }}
                                         transition={{ delay: i * 0.05 }}
-                                        onClick={handleNavClick}
+                                        onClick={(e) => { e.stopPropagation(); handleNavClick(e, link.href); }}
                                         className="text-2xl font-display font-medium text-white hover:text-primary transition-colors"
                                     >
                                         {link.name}

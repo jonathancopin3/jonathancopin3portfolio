@@ -3,6 +3,8 @@ import { Linkedin, Instagram, Youtube } from 'lucide-react';
 import { BehanceIcon } from './components/icons/BehanceIcon';
 import { ArtStationIcon } from './components/icons/ArtStationIcon';
 
+const MIYSIS = { name: "Miysis", url: "https://www.miysis.be/fr/" };
+
 export const content: Content = {
     name: "Copine Jonathan",
     profession: "CGI Artist",
@@ -27,6 +29,107 @@ export const content: Content = {
         { name: "Houdini", level: 30 }
     ],
     projects: [
+        {
+            id: "arduenna-aperitivo",
+            title: "Arduenna Aperitivo No Alcohol",
+            description: "3D packshot and spritz visual for the launch of Arduenna's non-alcoholic aperitivo.",
+            longDescription: `Produced at Miysis for Arduenna Spirits.
+
+Creation of a realistic 3D packshot of the Arduenna Aperitivo No Alcohol bottle, along with a spritz visual, for the launch of the brand's non-alcoholic Belgian aperitivo. The packshot is used on Arduenna's official product page.
+
+Software used:
+- 3ds Max
+- V-Ray`,
+            tags: ["3ds Max", "V-Ray"],
+            creationDate: "November 2026",
+            thumbnailUrl: "/Images_Projets/Arduenna/Arduenna_Aperitivo_NA_hero.jpg",
+            gallery: [
+                "/Images_Projets/Arduenna/Arduenna_Aperitivo_NA_amber.jpg",
+                "/Images_Projets/Arduenna/Arduenna_Aperitivo_NA_cream.jpg"
+            ],
+            galleryAspect: "4/5",
+            category: "Design",
+            client: { name: "Arduenna Spirits", website: "https://arduenna-spirits.com", instagram: "arduenna.spirits" },
+            studio: MIYSIS,
+            featuredIn: [
+                { label: "Official product page", url: "https://arduenna-spirits.com/produit/arduenna-aperitivo-no-alcohol/" }
+            ]
+        },
+        {
+            id: "fn-herstal",
+            title: "FN Herstal",
+            description: "CGI film and visuals for FN M3M ENDURANCE®, FN SEA DEFNDER® and Land Day.",
+            longDescription: `Produced at Miysis for FN Herstal.
+
+CGI production for three FN Herstal projects:
+- FN® M3M ENDURANCE – launch film of the next-generation .50 calibre machine gun
+- FN SEA DEFNDER® – remote weapon station visuals, shown on FN's trade-show stand and featured in FN Herstal's official Instagram story
+- Land Day
+
+Shots were blocked out in 3D, brought to photorealism with AI video tools, then upscaled and composited.
+
+Software used:
+- 3ds Max (3D blocking)
+- Kling / Seedance
+- Magnific
+- After Effects`,
+            tags: ["3ds Max", "Kling", "Seedance", "Magnific", "After Effects"],
+            creationDate: "October 2026",
+            thumbnailUrl: "/Images_Projets/FN_Herstal/FN_M3M_Endurance_thumbnail.jpg",
+            // YouTube thumbnail: whole on desktop (large card), framed on the weapon on phones
+            thumbnailObjectPositionMobile: "100% 50%",
+            cardTitlePosition: "bottom-right",
+            heroUrl: "/Images_Projets/FN_Herstal/FN_SEA_DEFNDER_hero.jpg",
+            videoUrl: "https://www.youtube.com/watch?v=nLKmEuYEiFc",
+            mediaOrder: "video-first",
+            gallery: [
+                "/Images_Projets/FN_Herstal/FN_SEA_DEFNDER_Stand.jpg",
+                "/Images_Projets/FN_Herstal/FN_SEA_DEFNDER_Booth.jpg"
+            ],
+            galleryAspect: "828/980",
+            category: "Animation / CGI",
+            client: { name: "FN Herstal", website: "https://fnherstal.com", instagram: "fn_herstal_official" },
+            studio: MIYSIS,
+            featuredIn: [
+                { label: "FN Herstal Instagram story", url: "https://www.instagram.com/fn_herstal_official/" }
+            ],
+            links: [
+                { label: "FN® M3M ENDURANCE film", url: "https://www.youtube.com/watch?v=nLKmEuYEiFc" }
+            ]
+        },
+        {
+            id: "nomad-leather-case",
+            title: "Nomad Leather Phone Case",
+            description: "Premium 3D renders of Nomad's leather phone cases, published in the brand's Instagram story.",
+            longDescription: `Produced at Miysis for Nomad.
+
+Creation of realistic 3D renders of Nomad's leather phone cases: a floating hero shot for the "New Phone, New Case" launch and a desk scene highlighting the built-in magnets and wireless charging. Both visuals were published in Nomad's official Instagram story.
+
+Software used:
+- 3ds Max
+- V-Ray`,
+            tags: ["3ds Max", "V-Ray"],
+            creationDate: "2026",
+            thumbnailUrl: "/Images_Projets/Nomad_Case/Nomad_Case_hero.jpg",
+            gallery: [],
+            story: {
+                account: "nomad",
+                avatar: "/Images_Projets/Nomad_Case/nomad_avatar.png",
+                verified: true,
+                timeAgo: "5h",
+                caption: "Both renders ran in Nomad's official Instagram story: the \"New Phone, New Case\" launch visual and the magnetic charging desk scene. Shown here in full, exactly as they were published.",
+                frames: [
+                    "/Images_Projets/Nomad_Case/Nomad_Story_1.jpg",
+                    "/Images_Projets/Nomad_Case/Nomad_Story_2.jpg"
+                ]
+            },
+            category: "Design",
+            client: { name: "Nomad", website: "https://nomadgoods.com", instagram: "nomad" },
+            studio: MIYSIS,
+            featuredIn: [
+                { label: "Nomad Instagram story", url: "https://www.instagram.com/nomad/" }
+            ]
+        },
         {
             id: "tfe-liminal",
             title: "TFE - Liminal",

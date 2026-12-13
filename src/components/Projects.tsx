@@ -1,44 +1,50 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { content } from '../constants';
 import { Link } from 'react-router-dom';
 import type { Project } from '../types';
+import { responsive, coverSizes } from '../lib/img';
 
 const TABS = [
     { id: 'all', label: 'All Projects', projects: [] },
-    { id: 'highlights', label: 'Highlights', projects: ['tfe-liminal', 'premium-window-frame', 'nomad-apple-watch', 'devialet-mania', 'premium-microphone', 'vfx-animation'] },
+    { id: 'highlights', label: 'Highlights', projects: ['fn-herstal', 'arduenna-aperitivo', 'nomad-leather-case', 'tfe-liminal', 'premium-window-frame', 'nomad-apple-watch', 'devialet-mania', 'premium-microphone', 'vfx-animation'] },
     { id: 'tfe', label: 'TFE', projects: ['tfe-liminal'] },
-    { id: 'design', label: 'Design', projects: ['premium-window-frame', 'nomad-apple-watch', 'truck-simulator', 'devialet-mania', 'premium-microphone', 'ikea-lockers'] },
-    { id: 'animation', label: 'Animation', projects: ['nomad-apple-watch', 'pixar-lamp', 'the-big-robots', 'vfx-animation'] }
+    { id: 'design', label: 'Design', projects: ['arduenna-aperitivo', 'nomad-leather-case', 'premium-window-frame', 'nomad-apple-watch', 'truck-simulator', 'devialet-mania', 'premium-microphone', 'ikea-lockers'] },
+    { id: 'animation', label: 'Animation', projects: ['fn-herstal', 'nomad-apple-watch', 'pixar-lamp', 'the-big-robots', 'vfx-animation'] }
 ];
 
 // Ordre d'affichage pour "All Projects"
 // Les items sont organisés par paires : chaque paire forme une rangée de 3 colonnes
 // Le pattern quinconce est automatique via getColSpan() ci-dessous
 const ALL_PROJECTS_ORDER = [
-    // Rangée 1 (pair) : grand GAUCHE, petit DROITE
-    'tfe-liminal',
-    'nomad-apple-watch',
+    // Rangée 1 (pair) : grand GAUCHE, petit DROITE — projets Miysis récents
+    'fn-herstal', // grand : la miniature YouTube 16:9 reste entière
+    'arduenna-aperitivo',
     // Rangée 2 (impair) : petit GAUCHE, grand DROITE
-    'sand-simulation',
-    'premium-window-frame',
+    'nomad-leather-case',
+    'tfe-liminal',
     // Rangée 3 (pair) : grand GAUCHE, petit DROITE
-    'truck-simulator',
-    'devialet-mania',
+    'nomad-apple-watch',
+    'sand-simulation',
     // Rangée 4 (impair) : petit GAUCHE, grand DROITE
-    'premium-microphone',
-    'wilo-component-modeling',
+    'premium-window-frame',
+    'truck-simulator',
     // Rangée 5 (pair) : grand GAUCHE, petit DROITE
-    'ikea-lockers',
-    'pixar-lamp',
+    'devialet-mania',
+    'premium-microphone',
     // Rangée 6 (impair) : petit GAUCHE, grand DROITE
-    'the-big-robots',
-    'passage-between-worlds',
+    'wilo-component-modeling',
+    'ikea-lockers',
     // Rangée 7 (pair) : grand GAUCHE, petit DROITE
+    'pixar-lamp',
+    'the-big-robots',
+    // Rangée 8 (impair) : petit GAUCHE, grand DROITE
+    'passage-between-worlds',
     'vfx-animation',
+    // Rangée 9 (pair) : grand GAUCHE, petit DROITE
     'architecture',
-    // Rangée 8 : seul, grand
     'environment-cabane',
 ];
 
@@ -69,10 +75,10 @@ export const Projects = () => {
         ? ALL_PROJECTS_ORDER
             .map(id => content.projects.find(p => p.id === id))
             .filter(Boolean) as Project[]
-        : content.projects.filter(p => {
-            const tab = TABS.find(t => t.id === activeTab);
-            return tab?.projects.includes(p.id);
-        }) as Project[];
+        // each tab keeps the order of its own list (decides which project gets a large card)
+        : (TABS.find(t => t.id === activeTab)?.projects ?? [])
+            .map(id => content.projects.find(p => p.id === id))
+            .filter(Boolean) as Project[];
 
     return (
         <section id="projects" className="py-32 bg-dark">
@@ -115,6 +121,9 @@ export const Projects = () => {
                     <AnimatePresence mode='popLayout'>
                         {filteredProjects.map((project, index) => {
                             const colSpan = getColSpan(index, filteredProjects.length);
+                            const titleBottom = project.cardTitlePosition === 'bottom-right';
+                            const pos = project.thumbnailObjectPosition || 'center';
+                            const posMobile = project.thumbnailObjectPositionMobile;
 
                             return (
                                 <motion.div
@@ -128,7 +137,7 @@ export const Projects = () => {
                                 >
                                     <Link to={`/project/${project.id}`} className="block w-full h-full relative">
                                         {/* Image Info Overlay */}
-                                        <div className="absolute top-8 left-8 z-20">
+                                        <div className={`absolute z-20 ${titleBottom ? 'bottom-8 left-8 right-8 text-right' : 'top-8 left-8'}`}>
                                             <span className="text-white/60 text-xs font-semibold tracking-widest uppercase mb-2 block">
                                                 {project.category}
                                             </span>
@@ -151,10 +160,12 @@ export const Projects = () => {
                                         {/* Image */}
                                         <div className="absolute inset-0 z-0 rounded-[24px] overflow-hidden">
                                             <img
-                                                src={project.thumbnailUrl}
+                                                {...responsive(project.thumbnailUrl, coverSizes(project.thumbnailUrl, 500, 'px', colSpan.includes('col-span-2') ? '66vw' : '33vw'))}
                                                 alt={project.title}
-                                                className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${project.protected ? 'blur-md opacity-80' : ''}`}
-                                                style={{ objectPosition: project.thumbnailObjectPosition || 'center' }}
+                                                loading={index < 2 ? 'eager' : 'lazy'}
+                                                decoding="async"
+                                                className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${project.protected ? 'blur-md opacity-80' : ''} ${posMobile ? '[object-position:var(--thumb-pos-sm)] md:[object-position:var(--thumb-pos)]' : ''}`}
+                                                style={posMobile ? ({ '--thumb-pos-sm': posMobile, '--thumb-pos': pos } as CSSProperties) : { objectPosition: pos }}
                                             />
                                             {project.protected && (
                                                 <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center backdrop-blur-sm z-10 gap-3">
@@ -168,6 +179,8 @@ export const Projects = () => {
                                                 </div>
                                             )}
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-70 transition-opacity" />
+                                            {/* keeps the title readable on bright images */}
+                                            {!titleBottom && <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-black/55 to-transparent pointer-events-none" />}
                                         </div>
                                     </Link>
                                 </motion.div>

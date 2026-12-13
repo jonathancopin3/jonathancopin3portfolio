@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 
 interface LockedModalProps {
     onUnlock: () => void;
@@ -95,6 +96,7 @@ export const LockedModal: React.FC<LockedModalProps> = ({ onUnlock }) => {
                                 ref={el => { inputRefs.current[i] = el; }}
                                 type="password"
                                 inputMode="numeric"
+                                aria-label={`Access code digit ${i + 1}`}
                                 maxLength={1}
                                 value={digit}
                                 onChange={e => handleDigitChange(i, e.target.value)}
@@ -117,6 +119,7 @@ export const LockedModal: React.FC<LockedModalProps> = ({ onUnlock }) => {
                         {/* Submit button */}
                         <button
                             onClick={handleSubmit}
+                            aria-label="Unlock"
                             className="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
                             style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)' }}
                         >
@@ -135,6 +138,15 @@ export const LockedModal: React.FC<LockedModalProps> = ({ onUnlock }) => {
                             Incorrect code. Please try again.
                         </motion.p>
                     )}
+
+                    {/* Way out for visitors without the code */}
+                    <Link
+                        to="/"
+                        state={{ scrollTo: 'projects' }}
+                        className="inline-block mt-8 text-xs text-white/40 hover:text-white/80 transition-colors"
+                    >
+                        ← Back to projects
+                    </Link>
                 </div>
             </motion.div>
 

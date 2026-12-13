@@ -1,17 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
-
-const SLIDES_DATA = [
-    { title: "TFE - Liminal", description: "", media: "/hero_optimized/magnific_pocLioXehw.jpg" },
-    { title: "Premium Window Frame", description: "", media: "/hero_optimized/Horman_Chassis.jpg" },
-    { title: "Nomad Apple Watch Strap", description: "", media: "/hero_optimized/Nomad.jpg" },
-    { title: "Premium Microphone", description: "", media: "/hero_optimized/Mic_Argent.jpg" },
-    { title: "Devialet Mania", description: "", media: "/hero_optimized/Devialet.jpg" },
-    { title: "Truck Simulator", description: "", media: "/hero_optimized/John_Cokerill.jpg" },
-    { title: "Technical Project : Component Modeling", description: "", media: "/hero_optimized/Wilo.jpg" },
-    { title: "VFX Animation", description: "", media: "/hero_optimized/VFX_Ai_Enhance.jpg" }
-];
+import { SLIDES_DATA, heroUrl } from './heroSlides';
 
 export function Component() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -19,6 +9,17 @@ export function Component() {
     const slides = SLIDES_DATA;
 
     useEffect(() => {
+        // Everything created here is released on unmount (no WebGL context / timer leaks
+        // when going back and forth between the home page and a project).
+        let disposed = false;
+        const cleanups: (() => void)[] = [];
+        const wrapper = containerRef.current;
+        if (!wrapper) return;
+        const glCanvas = document.createElement('canvas');
+        glCanvas.className = 'webgl-canvas';
+        wrapper.insertBefore(glCanvas, wrapper.querySelector('.slide-number'));
+        cleanups.push(() => { glCanvas.remove(); wrapper.classList.remove('loaded'); });
+
         // --- MAIN LOGIC ---
         const initApplication = async () => {
             const SLIDER_CONFIG: any = {
@@ -52,7 +53,7 @@ export function Component() {
 
             let renderRequested = false;
             const render = () => {
-                if (!renderer || !texturesLoaded) {
+                if (disposed || !renderer || !texturesLoaded) {
                     renderRequested = false;
                     return;
                 }
@@ -195,9 +196,18 @@ export function Component() {
                 );
             };
 
+            // Next slide whose texture is ready (the others are still loading in the background)
+            const nextLoaded = (from: number, dir = 1) => {
+                for (let k = 1; k <= slides.length; k++) {
+                    const i = (from + dir * k + slides.length) % slides.length;
+                    if (slideTextures[i]) return i;
+                }
+                return from;
+            };
+
             const handleSlideChange = () => {
-                if (isTransitioning || !texturesLoaded || !sliderEnabled) return;
-                navigateToSlide((currentSlideIndex + 1) % slides.length);
+                if (disposed || isTransitioning || !texturesLoaded || !sliderEnabled) return;
+                navigateToSlide(nextLoaded(currentSlideIndex));
             };
 
             const createSlidesNavigation = () => {
@@ -268,7 +278,7 @@ export function Component() {
             });
 
             const initRenderer = async () => {
-                const canvas = document.querySelector(".webgl-canvas") as HTMLCanvasElement; if (!canvas) return;
+                const canvas = glCanvas;
                 scene = new THREE.Scene(); camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
                 renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
                 renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -291,19 +301,30 @@ export function Component() {
                 });
                 scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), shaderMaterial));
 
-                for (const s of slides) { try { slideTextures.push(await loadImageTexture(s.media)); } catch { console.warn("Failed texture"); } }
-                if (slideTextures.length >= 2) {
+                // Start as soon as the first two slides are ready; load the rest in the background
+                const urls = slides.map(s => heroUrl(s.media));
+                const [t0, t1] = await Promise.all([0, 1].map(i => loadImageTexture(urls[i]).catch(() => null)));
+                if (disposed) { t0?.dispose(); t1?.dispose(); return; }
+                if (t0) slideTextures[0] = t0;
+                if (t1) slideTextures[1] = t1;
+                if (t0 && t1) {
                     shaderMaterial.uniforms.uTexture1.value = slideTextures[0];
                     shaderMaterial.uniforms.uTexture2.value = slideTextures[1];
                     shaderMaterial.uniforms.uTexture1Size.value = slideTextures[0].userData.size;
                     shaderMaterial.uniforms.uTexture2Size.value = slideTextures[1].userData.size;
                     texturesLoaded = true; sliderEnabled = true;
                     updateShaderUniforms(); // Apply config
-                    document.querySelector(".slider-wrapper")?.classList.add("loaded"); // Fade in immediately
+                    wrapper.classList.add("loaded"); // Fade in immediately
                     safeStartTimer(500);
                 }
 
                 triggerRender();
+
+                for (let i = 2; i < urls.length; i++) {
+                    const t = await loadImageTexture(urls[i]).catch(() => null);
+                    if (disposed) { t?.dispose(); return; }
+                    if (t) slideTextures[i] = t;
+                }
             };
 
             createSlidesNavigation(); updateCounter(0);
@@ -313,8 +334,19 @@ export function Component() {
             initRenderer();
 
             // Listeners
-            document.addEventListener("visibilitychange", () => document.hidden ? stopAutoSlideTimer() : (!isTransitioning && safeStartTimer()));
-            window.addEventListener("resize", () => { if (renderer && shaderMaterial) { renderer.setSize(window.innerWidth, window.innerHeight); shaderMaterial.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight); triggerRender(); } });
+            const onVisibility = () => document.hidden ? stopAutoSlideTimer() : (!isTransitioning && safeStartTimer());
+            const onResize = () => { if (!disposed && renderer && shaderMaterial) { renderer.setSize(window.innerWidth, window.innerHeight); shaderMaterial.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight); triggerRender(); } };
+            document.addEventListener("visibilitychange", onVisibility);
+            window.addEventListener("resize", onResize);
+            cleanups.push(() => {
+                document.removeEventListener("visibilitychange", onVisibility);
+                window.removeEventListener("resize", onResize);
+                stopAutoSlideTimer();
+                if (shaderMaterial) gsap.killTweensOf(shaderMaterial.uniforms.uProgress);
+                slideTextures.forEach(t => t?.dispose());
+                shaderMaterial?.dispose();
+                if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
+            });
 
             // Touch / Swipe Logic
             let touchStartX = 0;
@@ -334,16 +366,14 @@ export function Component() {
                 const limit = 50; // Min diff to trigger swipe
                 if (touchEndX < touchStartX - limit) {
                     // Swipe Left -> Next
-                    navigateToSlide((currentSlideIndex + 1) % slides.length);
+                    navigateToSlide(nextLoaded(currentSlideIndex, 1));
                 } else if (touchEndX > touchStartX + limit) {
                     // Swipe Right -> Prev
-                    let prevIndex = currentSlideIndex - 1;
-                    if (prevIndex < 0) prevIndex = slides.length - 1;
-                    navigateToSlide(prevIndex);
+                    navigateToSlide(nextLoaded(currentSlideIndex, -1));
                 }
             };
 
-            const canvasEl = document.querySelector(".webgl-canvas");
+            const canvasEl = glCanvas;
             if (canvasEl) {
                 // Touch
                 canvasEl.addEventListener('touchstart', handleTouchStart as unknown as EventListener, { passive: true });
@@ -368,14 +398,17 @@ export function Component() {
 
         initApplication();
 
-        return () => { };
+        return () => {
+            disposed = true;
+            cleanups.forEach(fn => fn());
+        };
     }, [slides]);
 
     return (
         <>
 
             <main className="slider-wrapper" ref={containerRef}>
-                <canvas className="webgl-canvas"></canvas>
+                <img src={heroUrl(slides[0].media)} alt="" crossOrigin="anonymous" className="hero-still" />
                 <span className="slide-number" id="slideNumber">01</span>
                 <a href="#projects" className="slide-view-projects">View projects</a>
 

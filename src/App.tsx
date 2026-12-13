@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { LiquidGlassCursor } from './components/LiquidGlassCursor';
 import { Home } from './pages/Home';
-import { ProjectDetails } from './pages/ProjectDetails';
+const ProjectDetails = lazy(() => import('./pages/ProjectDetails').then(m => ({ default: m.ProjectDetails })));
 import { Preloader } from './components/Preloader';
+import { NotFound } from './pages/NotFound';
 import { ThemeProvider } from './context/ThemeContext';
 import { Analytics } from "@vercel/analytics/react"
 
@@ -73,7 +74,8 @@ function AppContent() {
       <LiquidGlassCursor />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/project/:id" element={<ProjectDetails />} />
+        <Route path="/project/:id" element={<Suspense fallback={<div className="min-h-screen bg-black" />}><ProjectDetails /></Suspense>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </main>
   );

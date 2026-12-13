@@ -105,7 +105,9 @@ export const Contact = () => {
                                 <label htmlFor="user_name" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 pl-1">Name</label>
                                 <input
                                     type="text"
+                                    id="user_name"
                                     name="user_name"
+                                    autoComplete="name"
                                     required
                                     className="w-full px-4 py-4 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:border-primary/50 focus:bg-black/40 transition-all font-medium text-white placeholder-gray-600"
                                     placeholder="Your Name"
@@ -116,7 +118,9 @@ export const Contact = () => {
                                 <label htmlFor="user_email" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 pl-1">Email</label>
                                 <input
                                     type="email"
+                                    id="user_email"
                                     name="user_email"
+                                    autoComplete="email"
                                     required
                                     className="w-full px-4 py-4 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:border-primary/50 focus:bg-black/40 transition-all font-medium text-white placeholder-gray-600"
                                     placeholder="name@example.com"
@@ -126,6 +130,7 @@ export const Contact = () => {
                             <div>
                                 <label htmlFor="message" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 pl-1">Message</label>
                                 <textarea
+                                    id="message"
                                     name="message"
                                     required
                                     rows={4}

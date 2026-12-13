@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SLIDES_DATA, heroUrl } from './ui/heroSlides';
 
 export const Preloader = () => {
     const [isLoaded, setIsLoaded] = useState(false);
@@ -9,10 +10,11 @@ export const Preloader = () => {
         document.body.style.overflow = 'hidden';
 
         // Critical images to preload (Logo + First Hero Slides)
+        // (same optimized files the WebGL hero uses, so they are downloaded only once)
         const imagesToPreload = [
             "/Images_Projets/Logo/Logo.png",
-            "/hero_optimized/magnific_pocLioXehw.jpg",
-            "/hero_optimized/Horman_Chassis.jpg"
+            heroUrl(SLIDES_DATA[0].media),
+            heroUrl(SLIDES_DATA[1].media)
         ];
 
         let loadedCount = 0;
@@ -24,12 +26,13 @@ export const Preloader = () => {
                 setTimeout(() => {
                     setIsLoaded(true);
                     document.body.style.overflow = '';
-                }, 1500);
+                }, 600);
             }
         };
 
         imagesToPreload.forEach(src => {
             const img = new Image();
+            if (src.startsWith('/opt/')) img.crossOrigin = 'anonymous'; // matches three.js TextureLoader -> shared browser cache
             img.src = src;
             img.onload = checkLoaded;
             img.onerror = checkLoaded; // Ensure it proceeds even on error
@@ -39,7 +42,7 @@ export const Preloader = () => {
         const fallback = setTimeout(() => {
             setIsLoaded(true);
             document.body.style.overflow = '';
-        }, 4000);
+        }, 3000);
 
         return () => {
             clearTimeout(fallback);

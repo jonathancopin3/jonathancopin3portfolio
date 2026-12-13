@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Maximize2, X, SkipBack, Play, Pause, SkipForward } from 'lucide-react';
+import { opt } from '../lib/img';
 
 interface Layer {
     src: string;
@@ -20,7 +21,7 @@ const CompositingProcess = ({ layers, isFullscreen = false }: { layers: Layer[],
     useEffect(() => {
         layers.forEach(layer => {
             const img = new Image();
-            img.src = layer.src;
+            img.src = opt(layer.src, 1920);
         });
     }, [layers]);
 
@@ -57,7 +58,7 @@ const CompositingProcess = ({ layers, isFullscreen = false }: { layers: Layer[],
                     {layers.map((layer, idx) => (
                         <motion.img
                             key={layer.src}
-                            src={layer.src}
+                            src={opt(layer.src, 1920)}
                             alt={layer.label}
                             className="absolute inset-0 w-full h-full object-cover"
                             animate={{ opacity: idx === currentIndex ? 1 : 0 }}
@@ -86,16 +87,18 @@ const CompositingProcess = ({ layers, isFullscreen = false }: { layers: Layer[],
                     </div>
                 </div>
 
-                <div className="flex gap-[3px] px-4 md:px-6 py-3 bg-black/80">
+                <div className="flex gap-[3px] px-4 md:px-6 py-0.5 bg-black/80">
                     {layers.map((layer, idx) => (
                         <button
                             key={idx}
                             onClick={() => { setCurrentIndex(idx); setIsPlaying(false); }}
-                            className={`flex-1 h-1 rounded-full transition-all duration-300 touch-manipulation ${
-                                idx === currentIndex ? "bg-white" : idx < currentIndex ? "bg-white/40" : "bg-white/15"
-                            }`}
+                            className="flex-1 py-2.5 touch-manipulation"
                             aria-label={`Step ${idx + 1}: ${layer.label}`}
-                        />
+                        >
+                            <span className={`block h-1 rounded-full transition-all duration-300 ${
+                                idx === currentIndex ? "bg-white" : idx < currentIndex ? "bg-white/40" : "bg-white/15"
+                            }`} />
+                        </button>
                     ))}
                 </div>
 

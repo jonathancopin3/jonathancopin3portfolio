@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Maximize2, X, Play, Pause } from 'lucide-react';
+import { opt } from '../../lib/img';
 
 interface FlipbookProps {
     title: string;
@@ -57,7 +58,7 @@ const FlyerFullscreenPortal: React.FC<{
                     overflow: 'hidden',
                 }}>
                     <img
-                        src={images[0]}
+                        src={opt(images[0], 1920)}
                         alt="Recto"
                         style={{
                             width: '100%',
@@ -78,7 +79,7 @@ const FlyerFullscreenPortal: React.FC<{
                     overflow: 'hidden',
                 }}>
                     <img
-                        src={images[1]}
+                        src={opt(images[1], 1920)}
                         alt="Verso"
                         style={{
                             width: '100%',
@@ -260,7 +261,7 @@ const ArtbookFullscreenPortal: React.FC<{
                         {pages[mobilePageIndex] ? (
                             <img
                                 key={`m-${mobilePageIndex}`}
-                                src={pages[mobilePageIndex]}
+                                src={opt(pages[mobilePageIndex], 1920)}
                                 alt={`Page ${mobilePageIndex}`}
                                 style={{
                                     maxWidth: '100%',
@@ -295,7 +296,7 @@ const ArtbookFullscreenPortal: React.FC<{
                             {pages[leftPageIndex] ? (
                                 <img
                                     key={`fl-${leftPageIndex}`}
-                                    src={pages[leftPageIndex]}
+                                    src={opt(pages[leftPageIndex], 1920)}
                                     alt={`Page ${leftPageIndex}`}
                                     style={{
                                         width: '100%',
@@ -330,7 +331,7 @@ const ArtbookFullscreenPortal: React.FC<{
                             {pages[rightPageIndex] ? (
                                 <img
                                     key={`fr-${rightPageIndex}`}
-                                    src={pages[rightPageIndex]}
+                                    src={opt(pages[rightPageIndex], 1920)}
                                     alt={`Page ${rightPageIndex}`}
                                     style={{
                                         width: '100%',
@@ -546,6 +547,14 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
     const rightPageIndex = currentIndex * 2 + 1;
     const mobilePageIndex = currentIndex;
 
+    // Preload the neighbouring pages so flipping never waits for a download
+    useEffect(() => {
+        const span = isMobile ? [currentIndex - 1, currentIndex + 1, currentIndex + 2] : [leftPageIndex - 2, leftPageIndex - 1, leftPageIndex + 2, leftPageIndex + 3];
+        span.forEach(i => {
+            if (pages[i]) { const im = new Image(); im.src = opt(pages[i], 1920); }
+        });
+    }, [currentIndex, isMobile, leftPageIndex, pages]);
+
     // ── FLYER (2 images) ──────────────────────────────────────────────────
     if (images.length === 2) {
         return (
@@ -561,13 +570,13 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                             className="rounded-2xl overflow-hidden border border-white/10 shadow-xl cursor-pointer hover:border-white/25 transition-all duration-300"
                             onClick={() => setIsFullscreen(true)}
                         >
-                            <img src={images[0]} alt="Recto" className="w-full h-auto object-contain block" />
+                            <img src={opt(images[0], 1920)} alt="Recto" className="w-full h-auto object-contain block" />
                         </div>
                         <div
                             className="rounded-2xl overflow-hidden border border-white/10 shadow-xl cursor-pointer hover:border-white/25 transition-all duration-300"
                             onClick={() => setIsFullscreen(true)}
                         >
-                            <img src={images[1]} alt="Verso" className="w-full h-auto object-contain block" />
+                            <img src={opt(images[1], 1920)} alt="Verso" className="w-full h-auto object-contain block" />
                         </div>
                     </div>
 
@@ -610,6 +619,7 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                 {/* Book + arrows */}
                 <div className="w-full max-w-4xl px-4 flex items-center justify-center gap-3">
                     <button
+                        aria-label="Previous page"
                         onClick={handlePrev}
                         disabled={currentIndex === 0 || isFlipping !== null}
                         className={`p-3 rounded-full border transition-all flex-shrink-0 ${
@@ -633,7 +643,7 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                                 {pages[mobilePageIndex] ? (
                                     <img
                                         key={`m-${mobilePageIndex}`}
-                                        src={pages[mobilePageIndex]}
+                                        src={opt(pages[mobilePageIndex], 1920)}
                                         alt={`Page ${mobilePageIndex}`}
                                         className="w-full h-full object-cover block"
                                     />
@@ -647,7 +657,7 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                                     {pages[leftPageIndex] ? (
                                         <img
                                             key={`il-${leftPageIndex}`}
-                                            src={pages[leftPageIndex]}
+                                            src={opt(pages[leftPageIndex], 1920)}
                                             alt={`Page ${leftPageIndex}`}
                                             className="w-full h-full object-cover block"
                                             style={{ objectPosition: 'right center' }}
@@ -663,7 +673,7 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                                     {pages[rightPageIndex] ? (
                                         <img
                                             key={`ir-${rightPageIndex}`}
-                                            src={pages[rightPageIndex]}
+                                            src={opt(pages[rightPageIndex], 1920)}
                                             alt={`Page ${rightPageIndex}`}
                                             className="w-full h-full object-cover block"
                                             style={{ objectPosition: 'left center' }}
@@ -679,6 +689,7 @@ export const Flipbook: React.FC<FlipbookProps> = ({ title, images }) => {
                     </div>
 
                     <button
+                        aria-label="Next page"
                         onClick={handleNext}
                         disabled={currentIndex === totalItems - 1 || isFlipping !== null}
                         className={`p-3 rounded-full border transition-all flex-shrink-0 ${

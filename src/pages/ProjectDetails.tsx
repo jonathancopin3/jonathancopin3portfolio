@@ -1,15 +1,40 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
-import { ChevronRight, X, ChevronLeft } from 'lucide-react';
+import { ChevronRight, X, ChevronLeft, Globe, Instagram, Youtube, ArrowUpRight, Play } from 'lucide-react';
 import { content } from '../constants';
 import type { Project } from '../types';
+import { responsive, optFull, coverSizes, SIZES } from '../lib/img';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Flipbook } from '../components/ui/Flipbook';
 import { LockedModal } from '../components/LockedModal';
 import { MultiLayerSlider } from '../components/MultiLayerSlider';
+import { InstagramStory } from '../components/ui/InstagramStory';
+import { NotFound } from './NotFound';
 import { useRef } from 'react';
+
+const prettyUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+const LinkIcon = ({ url }: { url: string }) => {
+    const cls = "shrink-0 opacity-80";
+    if (/instagram\.com/.test(url)) return <Instagram size={14} className={cls} />;
+    if (/youtube\.com|youtu\.be/.test(url)) return <Youtube size={14} className={cls} />;
+    return <Globe size={14} className={cls} />;
+};
+
+const LinkPill = ({ href, label }: { href: string; label: string }) => (
+    <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group/link flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-gray-300 hover:bg-white/10 hover:text-white hover:border-white/20 transition-colors"
+    >
+        <LinkIcon url={href} />
+        <span className="min-w-0 break-words">{label}</span>
+        <ArrowUpRight size={12} className="ml-auto shrink-0 opacity-40 group-hover/link:opacity-90 transition-opacity" />
+    </a>
+);
 
 const BeforeAfterSlider = ({ before, after, title }: { before: string; after: string; title?: string }) => {
     const [sliderPosition, setSliderPosition] = useState(50);
@@ -61,7 +86,9 @@ const BeforeAfterSlider = ({ before, after, title }: { before: string; after: st
             >
                 {/* After Image (Determines container height dynamically based on real aspect ratio) */}
                 <img 
-                    src={after} 
+                    {...responsive(after, SIZES.content)}
+                    loading="lazy"
+                    decoding="async"
                     alt="After" 
                     className="w-full h-auto block pointer-events-none"
                 />
@@ -75,7 +102,9 @@ const BeforeAfterSlider = ({ before, after, title }: { before: string; after: st
                     style={{ clipPath: `polygon(0 0, ${sliderPosition}% 0, ${sliderPosition}% 100%, 0 100%)` }}
                 >
                     <img 
-                        src={before} 
+                        {...responsive(before, SIZES.content)}
+                        loading="lazy"
+                        decoding="async"
                         alt="Before" 
                         className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                     />
@@ -109,18 +138,18 @@ export const ProjectDetails = () => {
     const heroScale = useTransform(scrollY, [0, 500], [1, 1.1]);
     const heroOpacity = useTransform(scrollY, [0, 500], [1, 0.5]);
     const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-    const [showLockModal, setShowLockModal] = useState(() => !!project?.protected);
+    // Lock derived from the current project: no flash of protected content when switching projects
+    const [unlockedId, setUnlockedId] = useState<string | null>(null);
+    const showLockModal = !!project?.protected && unlockedId !== project.id;
 
     const currentIndex = content.projects.findIndex(p => p.id === id);
     const prevProject = content.projects[currentIndex > 0 ? currentIndex - 1 : content.projects.length - 1];
     const nextProject = content.projects[currentIndex < content.projects.length - 1 ? currentIndex + 1 : 0];
 
-    const allImages = project ? [project.thumbnailUrl, ...(project.gallery || []), ...(project.photoGrid || [])] : [];
+    // Every image of the project, once (used by the lightbox)
+    const allImages = project ? [...new Set([project.thumbnailUrl, ...(project.gallery || []), ...(project.photoGrid || [])])] : [];
+    const openImage = (src: string) => setSelectedImageIndex(Math.max(0, allImages.indexOf(src)));
 
-    // Reset lock modal state when project changes
-    useEffect(() => {
-        setShowLockModal(!!project?.protected);
-    }, [id, project]);
 
     // Scroll to top on project change
     useEffect(() => {
@@ -149,14 +178,14 @@ export const ProjectDetails = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [selectedImageIndex, allImages.length]);
 
-    if (!project) return <div>Project not found</div>;
+    if (!project) return <NotFound message="This project does not exist or has moved." />;
 
     return (
         <div className="bg-black min-h-screen text-white/90 selection:bg-white/20">
             <Navbar />
             <AnimatePresence>
                 {showLockModal && (
-                    <LockedModal onUnlock={() => setShowLockModal(false)} />
+                    <LockedModal onUnlock={() => setUnlockedId(project.id)} />
                 )}
             </AnimatePresence>
             {!showLockModal && (
@@ -168,8 +197,10 @@ export const ProjectDetails = () => {
                     className="absolute inset-0 z-0"
                 >
                     <img
-                        src={project.heroUrl || project.thumbnailUrl}
+                        {...responsive(project.heroUrl || project.thumbnailUrl, coverSizes(project.heroUrl || project.thumbnailUrl, 85, 'vh', '100vw'))}
                         alt={project.title}
+                        fetchPriority="high"
+                        decoding="async"
                         className="w-full h-full object-cover"
                         style={{ objectPosition: project.heroObjectPosition || 'center' }}
                     />
@@ -200,6 +231,18 @@ export const ProjectDetails = () => {
                     >
                         {project.description}
                     </motion.p>
+                    {(project.studio || project.client) && (
+                        <motion.p
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.45 }}
+                            className="mt-8 text-[11px] md:text-xs uppercase tracking-[0.2em] text-white/60 font-medium"
+                        >
+                            {project.studio && <>Produced at <span className="text-white/90">{project.studio.name}</span></>}
+                            {project.studio && project.client && ' · '}
+                            {project.client && <>for <span className="text-white/90">{project.client.name}</span></>}
+                        </motion.p>
+                    )}
                 </div>
             </section>
 
@@ -225,9 +268,9 @@ export const ProjectDetails = () => {
                         <Link
                             to="/"
                             state={{ scrollTo: 'projects' }}
-                            className="text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1 transition-colors touch-manipulation"
+                            className="text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1 py-2 transition-colors touch-manipulation"
                         >
-                            <span className="hidden sm:inline">All Projects</span> <ChevronRight size={12} />
+                            <span>All Projects</span> <ChevronRight size={12} />
                         </Link>
                     </div>
                 </div>
@@ -266,6 +309,42 @@ export const ProjectDetails = () => {
                                 <div className="prose prose-invert prose-lg text-gray-300 leading-relaxed max-w-none font-light">
                                     <p className="whitespace-pre-line">{project.longDescription || project.description}</p>
                                 </div>
+
+                                {/* Credits: client, studio, where it was published */}
+                                {(project.client || project.studio || (project.featuredIn && project.featuredIn.length > 0)) && (
+                                    <div className="glass-apple rounded-3xl p-6 md:p-8 mt-12 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+                                        {project.client && (
+                                            <div className="min-w-0">
+                                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 border-b border-white/10 pb-2">Client</h4>
+                                                <p className="text-base font-display font-medium text-white mb-3">{project.client.name}</p>
+                                                <div className="flex flex-col gap-2">
+                                                    {project.client.website && <LinkPill href={project.client.website} label={prettyUrl(project.client.website)} />}
+                                                    {project.client.instagram && (
+                                                        <LinkPill href={`https://www.instagram.com/${project.client.instagram}/`} label={`@${project.client.instagram}`} />
+                                                    )}
+                                                    {project.links?.map(l => <LinkPill key={l.url} href={l.url} label={l.label} />)}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {project.studio && (
+                                            <div className="min-w-0">
+                                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 border-b border-white/10 pb-2">Produced at</h4>
+                                                <p className="text-base font-display font-medium text-white mb-3">{project.studio.name}</p>
+                                                {project.studio.url && <LinkPill href={project.studio.url} label={prettyUrl(project.studio.url).replace(/\/fr$/, '')} />}
+                                            </div>
+                                        )}
+                                        {project.featuredIn && project.featuredIn.length > 0 && (
+                                            <div className="min-w-0">
+                                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 border-b border-white/10 pb-2">Featured in</h4>
+                                                <div className="flex flex-col gap-2 mt-1">
+                                                    {project.featuredIn.map(f => f.url
+                                                        ? <LinkPill key={f.label} href={f.url} label={f.label} />
+                                                        : <span key={f.label} className="text-sm text-gray-300">{f.label}</span>)}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     );
@@ -321,12 +400,14 @@ export const ProjectDetails = () => {
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
-                                onClick={() => setSelectedImageIndex(1)}
+                                onClick={() => openImage(project.photoGrid![0])}
                                 className="w-full rounded-2xl overflow-hidden cursor-pointer relative group aspect-[21/9]"
                             >
                                 <img
-                                    src={project.photoGrid[0]}
+                                    {...responsive(project.photoGrid[0], SIZES.content)}
                                     alt="Hero"
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                 />
                                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-500" />
@@ -345,11 +426,11 @@ export const ProjectDetails = () => {
                                                 whileInView={{ opacity: 1, y: 0 }}
                                                 viewport={{ once: true, margin: '-40px' }}
                                                 transition={{ delay: localIdx * 0.07 }}
-                                                onClick={() => setSelectedImageIndex(imgIdx + 1)}
+                                                onClick={() => openImage(project.photoGrid![imgIdx])}
                                                 className="rounded-2xl overflow-hidden cursor-pointer relative group aspect-[4/3]"
                                             >
                                                 <img
-                                                    src={project.photoGrid![imgIdx]}
+                                                    {...responsive(project.photoGrid![imgIdx], SIZES.half)}
                                                     alt={`Photo ${imgIdx + 1}`}
                                                     loading="lazy"
                                                     decoding="async"
@@ -365,12 +446,34 @@ export const ProjectDetails = () => {
                     </div>
                 )}
 
+                {/* Instagram story (client visuals as published, uncropped) */}
+                {project.story && (
+                    <div className="mb-32">
+                        <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center max-w-5xl mx-auto">
+                            <div className="order-2 md:order-1 text-center md:text-left">
+                                <span className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em]">Instagram Story</span>
+                                <h3 className="text-4xl font-display font-semibold mt-4 mb-6 text-white">As featured on @{project.story.account}</h3>
+                                {project.story.caption && (
+                                    <p className="text-gray-300 font-light leading-relaxed mb-8">{project.story.caption}</p>
+                                )}
+                                <div className="inline-flex">
+                                    <LinkPill href={`https://www.instagram.com/${project.story.account}/`} label={`@${project.story.account} on Instagram`} />
+                                </div>
+                                <p className="mt-6 text-xs text-gray-500">Tap to advance · hold to pause</p>
+                            </div>
+                            <div className="order-1 md:order-2">
+                                <InstagramStory story={project.story} />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Gallery (Liminal style) */}
-                {project.gallery && project.gallery.length > 0 && allImages.slice(1).length > 0 && (!project.photoGrid || project.photoGrid.length === 0) && (
+                {project.gallery && project.gallery.length > 0 && (!project.photoGrid || project.photoGrid.length === 0) && (
                     <div className="mb-32">
                         <h3 className="text-4xl font-display font-semibold mb-12 text-center">Visual Exploration</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {allImages.slice(1).map((img, i) => {
+                            {project.gallery.map((img, i) => {
                                 // For premium-window-frame, display all images 2 by 2 (don't force full width on comparatifs)
                                 const isComparatif = img.toLowerCase().includes('comparatif') && project.id !== 'premium-window-frame';
                                 const isLiminal = project.id === 'tfe-liminal';
@@ -381,15 +484,16 @@ export const ProjectDetails = () => {
                                         whileInView={{ opacity: 1, y: 0 }}
                                         viewport={{ once: true, margin: '-40px' }}
                                         transition={{ delay: (i % 4) * 0.07 }}
-                                        onClick={() => setSelectedImageIndex(i + 1)}
+                                        onClick={() => openImage(img)}
                                         className={`rounded-2xl overflow-hidden cursor-pointer relative group ${isComparatif ? 'md:col-span-2 aspect-[21/9]' : isLiminal ? 'aspect-[2048/858]' : ''}`}
+                                        style={project.galleryAspect && !isComparatif ? { aspectRatio: project.galleryAspect } : undefined}
                                     >
                                         <img
-                                            src={img}
-                                            alt={`Gallery ${i + 1}`}
+                                            {...responsive(img, isComparatif ? SIZES.content : SIZES.half)}
+                                            alt={`${project.title} ${i + 1}`}
                                             loading="lazy"
                                             decoding="async"
-                                            className={`w-full object-cover block transition-transform duration-700 group-hover:scale-105 ${isLiminal ? 'h-full' : 'h-auto'}`}
+                                            className={`w-full object-cover block transition-transform duration-700 group-hover:scale-105 ${isLiminal || (project.galleryAspect && !isComparatif) ? 'h-full' : 'h-auto'}`}
                                         />
                                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-500" />
                                     </motion.div>
@@ -483,7 +587,7 @@ export const ProjectDetails = () => {
                         {suggestedProjects.map((p) => (
                             <Link to={`/project/${p.id}`} key={p.id} className="group relative rounded-3xl overflow-hidden aspect-video block">
                                 <img
-                                    src={p.thumbnailUrl}
+                                    {...responsive(p.thumbnailUrl, SIZES.half)}
                                     alt={p.title}
                                     loading="lazy"
                                     decoding="async"
@@ -500,7 +604,7 @@ export const ProjectDetails = () => {
                                     </div>
                                 )}
                                 <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500 z-10" />
-                                <div className="absolute bottom-6 left-6 right-6 z-20">
+                                <div className={`absolute bottom-6 left-6 right-6 z-20 ${p.cardTitlePosition === 'bottom-right' ? 'text-right' : ''}`}>
                                     <h3 className="text-2xl font-display font-semibold text-white mb-1">{p.title}</h3>
                                     <p className="text-sm text-gray-300">{p.category}</p>
                                 </div>
@@ -540,11 +644,12 @@ export const ProjectDetails = () => {
                             isSwiping.current = false;
                         }}
                     >
-                        <button className="absolute top-8 right-8 text-white/50 hover:text-white transition-colors" onClick={(e) => { e.stopPropagation(); setSelectedImageIndex(null); }}>
+                        <button aria-label="Close" className="absolute top-8 right-8 text-white/50 hover:text-white transition-colors" onClick={(e) => { e.stopPropagation(); setSelectedImageIndex(null); }}>
                             <X size={32} />
                         </button>
 
                         <button
+                            aria-label="Previous image"
                             className="absolute left-8 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                             onClick={(e) => { e.stopPropagation(); setSelectedImageIndex(prev => prev! > 0 ? prev! - 1 : allImages.length - 1); }}
                         >
@@ -552,6 +657,7 @@ export const ProjectDetails = () => {
                         </button>
 
                         <button
+                            aria-label="Next image"
                             className="absolute right-8 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                             onClick={(e) => { e.stopPropagation(); setSelectedImageIndex(prev => prev! < allImages.length - 1 ? prev! + 1 : 0); }}
                         >
@@ -577,7 +683,7 @@ export const ProjectDetails = () => {
                                     setSelectedImageIndex(prev => prev! > 0 ? prev! - 1 : allImages.length - 1);
                                 }
                             }}
-                            src={allImages[selectedImageIndex]}
+                            src={optFull(allImages[selectedImageIndex])}
                             className="max-h-[85vh] max-w-[90vw] object-contain shadow-2xl rounded-lg cursor-grab active:cursor-grabbing"
                         />
                         <div className="absolute bottom-8 text-white/50 font-mono text-sm">
@@ -607,6 +713,8 @@ const VideoPlayer = ({ vid, project }: { vid: string, project: Project }) => {
     const [isPlaying, setIsPlaying] = React.useState(false);
 
     const youtubeId = getYouTubeId(vid);
+    const [ytActive, setYtActive] = React.useState(false);
+    const [ytPoster, setYtPoster] = React.useState(() => youtubeId ? `https://i.ytimg.com/vi_webp/${youtubeId}/maxresdefault.webp` : '');
 
     // Try to autoplay for local videos, show button if it fails
     React.useEffect(() => {
@@ -641,17 +749,42 @@ const VideoPlayer = ({ vid, project }: { vid: string, project: Project }) => {
         project.mediaAspect === '9/16' ? 'aspect-[9/16] max-w-md mx-auto' : 'aspect-video'
     }`;
 
-    // --- YouTube embed ---
+    // --- YouTube embed (lightweight: the player only loads when clicked) ---
     if (youtubeId) {
         return (
             <div className={containerClass}>
-                <iframe
-                    src={`https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1`}
-                    title="YouTube video player"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    className="w-full h-full border-0"
-                />
+                {ytActive ? (
+                    <iframe
+                        src={`https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1&autoplay=1&playsinline=1`}
+                        title="YouTube video player"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                        className="w-full h-full border-0"
+                    />
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setYtActive(true)}
+                        className="group absolute inset-0 w-full h-full bg-black"
+                        aria-label="Play video"
+                    >
+                        <img
+                            src={ytPoster}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) setYtPoster(`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`); }}
+                            onError={() => setYtPoster(`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`)}
+                            className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-500"
+                        />
+                        <span className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-500" />
+                        <span className="absolute inset-0 flex items-center justify-center">
+                            <span className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/90 text-black flex items-center justify-center shadow-2xl transition-transform duration-300 group-hover:scale-110">
+                                <Play size={28} className="ml-1" fill="currentColor" />
+                            </span>
+                        </span>
+                    </button>
+                )}
             </div>
         );
     }
@@ -679,9 +812,6 @@ const VideoPlayer = ({ vid, project }: { vid: string, project: Project }) => {
                 onError={(e) => {
                     console.error('Video error:', e);
                     setShowPlayButton(true);
-                }}
-                onLoadedMetadata={() => {
-                    console.log('Video metadata loaded');
                 }}
             />
             {/* Manual Play Button for Mobile */}

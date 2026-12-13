@@ -147,6 +147,28 @@ button,
   width: 100%;
   height: 100%;
   z-index: 1;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.slider-wrapper.loaded .webgl-canvas {
+  opacity: 1;
+}
+
+/* Instagram story progress bar */
+@keyframes story-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* First slide as a plain image: visible instantly, before WebGL is ready */
+.hero-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
 }
 
 .slide-content {

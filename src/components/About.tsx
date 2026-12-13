@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { content } from '../constants';
+import { responsive } from '../lib/img';
 
 export const About = () => {
     return (
@@ -29,7 +30,9 @@ export const About = () => {
                         >
                             <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent mix-blend-overlay z-10 opacity-50" />
                             <img
-                                src={content.photoUrl}
+                                {...responsive(content.photoUrl, '(min-width: 768px) 45vw, 100vw')}
+                                loading="lazy"
+                                decoding="async"
                                 alt={content.name}
                                 className="w-full h-auto object-cover transform transition-transform duration-700 group-hover:scale-105"
                             />
